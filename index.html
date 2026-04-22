@@ -1,0 +1,275 @@
+Para que o seu aplicativo seja completo e profissional, integrei o botão de apoio ao projeto via Mercado Pago de forma estratégica: ele aparece como um banner de destaque logo abaixo do cabeçalho, incentivando o suporte para manter a ferramenta gratuita.
+Mantive toda a lógica de **persistência de dados (localStorage)**, **histórico automático**, **cálculo de saldo em tempo real** e o layout 100% responsivo.
+### Código Completo (index.html)
+```html
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinanceFlow | Gestão & Apoio</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/phosphor-icons"></script>
+    
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --success: #10b981;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --text-main: #0f172a;
+            --text-sub: #64748b;
+            --border: #e2e8f0;
+            --mp-blue: #009ee3;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+
+        body { background-color: var(--bg); color: var(--text-main); padding: 20px; display: flex; justify-content: center; min-height: 100vh; }
+
+        .app-wrapper { width: 100%; max-width: 1000px; }
+
+        header { margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; }
+        header h1 { font-size: 1.5rem; color: var(--primary); display: flex; align-items: center; gap: 10px; font-weight: 700; }
+
+        /* --- Banner de Apoio Mercado Pago --- */
+        .support-banner {
+            background: linear-gradient(135deg, #009ee3 0%, #007eb5 100%);
+            color: white;
+            padding: 24px;
+            border-radius: 20px;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 10px 15px -3px rgba(0, 158, 227, 0.3);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .support-content h3 { font-size: 1.2rem; margin-bottom: 5px; }
+        .support-content p { font-size: 0.9rem; opacity: 0.9; }
+        
+        .btn-support {
+            background: white;
+            color: var(--mp-blue);
+            text-decoration: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            white-space: nowrap;
+        }
+        .btn-support:hover { transform: scale(1.05); box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+
+        /* --- Dashboard --- */
+        .dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .card { background: var(--surface); padding: 24px; border-radius: 20px; border: 1px solid var(--border); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 0.85rem; font-weight: 600; color: var(--text-sub); text-transform: uppercase; }
+        .card-value { font-size: 1.8rem; font-weight: 700; }
+        .card.balance { background: var(--primary); color: white; border: none; }
+        .card.balance .card-header { color: rgba(255, 255, 255, 0.8); }
+
+        /* --- Formulário --- */
+        .form-card { background: var(--surface); padding: 24px; border-radius: 20px; border: 1px solid var(--border); margin-bottom: 30px; }
+        .form-grid { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 16px; align-items: flex-end; }
+        .input-group label { display: block; font-size: 0.75rem; font-weight: 700; margin-bottom: 8px; color: var(--text-sub); text-transform: uppercase; }
+        input, select { width: 100%; height: 48px; padding: 0 16px; border: 1.5px solid var(--border); border-radius: 12px; font-size: 1rem; outline: none; transition: 0.2s; }
+        input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1); }
+        .btn-add { height: 48px; padding: 0 24px; background: var(--primary); color: white; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: 0.2s; }
+        .btn-add:hover { opacity: 0.9; transform: translateY(-2px); }
+
+        /* --- Histórico --- */
+        .history-card { background: var(--surface); border-radius: 20px; border: 1px solid var(--border); overflow: hidden; }
+        .history-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+        .table-responsive { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th { padding: 16px 24px; font-size: 0.75rem; color: var(--text-sub); text-transform: uppercase; background: #fcfcfd; }
+        td { padding: 16px 24px; border-bottom: 1px solid var(--border); font-size: 0.95rem; }
+        .tag { padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; }
+        .tag-in { background: #dcfce7; color: var(--success); }
+        .tag-out { background: #fee2e2; color: var(--danger); }
+        .btn-del { background: none; border: none; color: #cbd5e1; cursor: pointer; font-size: 1.2rem; transition: 0.2s; }
+        .btn-del:hover { color: var(--danger); }
+
+        @media (max-width: 768px) {
+            .form-grid { grid-template-columns: 1fr; }
+            .support-banner { flex-direction: column; text-align: center; gap: 20px; }
+            .btn-support { width: 100%; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-wrapper">
+    <header>
+        <h1><i class="ph-lightning-fill"></i> FinanceFlow</h1>
+        <div id="date-now" style="color: var(--text-sub); font-size: 0.9rem;"></div>
+    </header>
+
+    <div class="support-banner">
+        <div class="support-content">
+            <h3>Apoie nosso Projeto! 🚀</h3>
+            <p>Sua contribuição via Mercado Pago nos ajuda a manter esta ferramenta gratuita e evoluindo.</p>
+        </div>
+        <a href="https://mpago.la/2yaH4QC" target="_blank" class="btn-support">
+            <i class="ph-heart-fill"></i> Apoiar via Mercado Pago
+        </a>
+    </div>
+
+    <div class="dashboard">
+        <div class="card balance" id="card-total">
+            <div class="card-header">Saldo Total <i class="ph-wallet"></i></div>
+            <div class="card-value" id="display-total">R$ 0,00</div>
+        </div>
+        <div class="card">
+            <div class="card-header" style="color: var(--success)">Entradas <i class="ph-trend-up"></i></div>
+            <div class="card-value" style="color: var(--success)" id="display-incomes">R$ 0,00</div>
+        </div>
+        <div class="card">
+            <div class="card-header" style="color: var(--danger)">Saídas <i class="ph-trend-down"></i></div>
+            <div class="card-value" style="color: var(--danger)" id="display-expenses">R$ 0,00</div>
+        </div>
+    </div>
+
+    <div class="form-card">
+        <div class="form-grid">
+            <div class="input-group">
+                <label>Descrição</label>
+                <input type="text" id="desc" placeholder="Ex: Salário, Aluguel, Mercado...">
+            </div>
+            <div class="input-group">
+                <label>Valor (R$)</label>
+                <input type="number" id="amount" step="0.01" placeholder="0,00">
+            </div>
+            <div class="input-group">
+                <label>Tipo</label>
+                <select id="type">
+                    <option value="Entrada">Entrada</option>
+                    <option value="Saída">Saída</option>
+                </select>
+            </div>
+            <button class="btn-add" onclick="addTransaction()">
+                <i class="ph-plus-bold"></i> Lançar
+            </button>
+        </div>
+    </div>
+
+    <div class="history-card">
+        <div class="history-header">
+            <span>Histórico Recente</span>
+            <button onclick="clearHistory()" style="background:none; border:none; color:var(--danger); font-size:0.75rem; font-weight:700; cursor:pointer">LIMPAR TUDO</button>
+        </div>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Descrição</th>
+                        <th>Valor</th>
+                        <th>Tipo</th>
+                        <th style="width: 50px;"></th>
+                    </tr>
+                </thead>
+                <tbody id="tbody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const listBody = document.querySelector("#tbody");
+    const descInput = document.querySelector("#desc");
+    const amountInput = document.querySelector("#amount");
+    const typeInput = document.querySelector("#type");
+
+    // Persistência com LocalStorage
+    let transactions = JSON.parse(localStorage.getItem("@FinanceFlow:data")) || [];
+
+    const formatBRL = (val) => val.toLocaleString('pt-br', { style: 'currency', currency: 'BRL' });
+
+    function init() {
+        document.getElementById("date-now").innerText = new Date().toLocaleDateString('pt-br', { day: '2-digit', month: 'long', year: 'numeric' });
+        updateUI();
+    }
+
+    function addTransaction() {
+        if (descInput.value.trim() === "" || amountInput.value === "") {
+            alert("Por favor, preencha todos os campos.");
+            return;
+        }
+
+        const data = {
+            id: Date.now(),
+            desc: descInput.value,
+            amount: parseFloat(amountInput.value),
+            type: typeInput.value,
+            date: new Date().toLocaleDateString('pt-br')
+        };
+
+        transactions.unshift(data);
+        save();
+        descInput.value = "";
+        amountInput.value = "";
+    }
+
+    function deleteItem(id) {
+        transactions = transactions.filter(t => t.id !== id);
+        save();
+    }
+
+    function clearHistory() {
+        if(confirm("Tem certeza que deseja apagar todo o histórico?")) {
+            transactions = [];
+            save();
+        }
+    }
+
+    function save() {
+        localStorage.setItem("@FinanceFlow:data", JSON.stringify(transactions));
+        updateUI();
+    }
+
+    function updateUI() {
+        listBody.innerHTML = "";
+        let incomes = 0;
+        let expenses = 0;
+
+        transactions.forEach(t => {
+            const isIncome = t.type === "Entrada";
+            if (isIncome) incomes += t.amount;
+            else expenses += t.amount;
+
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td style="color: var(--text-sub); font-size: 0.8rem;">${t.date}</td>
+                <td style="font-weight: 600;">${t.desc}</td>
+                <td style="font-weight: 700;">${formatBRL(t.amount)}</td>
+                <td><span class="tag ${isIncome ? 'tag-in' : 'tag-out'}">${t.type}</span></td>
+                <td style="text-align: right;">
+                    <button class="btn-del" onclick="deleteItem(${t.id})"><i class="ph-trash"></i></button>
+                </td>
+            `;
+            listBody.appendChild(tr);
+        });
+
+        const total = incomes - expenses;
+        document.getElementById("display-incomes").innerText = formatBRL(incomes);
+        document.getElementById("display-expenses").innerText = formatBRL(expenses);
+        document.getElementById("display-total").innerText = formatBRL(total);
+        
+        // Alerta de saldo negativo (muda cor do card principal)
+        const cardTotal = document.getElementById("card-total");
+        cardTotal.style.background = total < 0 ? "var(--danger)" : "var(--primary)";
+    }
+
+    init();
+</script>
+
+</body>
+</html>
+
+```
